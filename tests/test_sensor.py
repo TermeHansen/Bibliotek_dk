@@ -381,3 +381,15 @@ def test_biblio_remaining_days_use_local_calendar(expiry, monkeypatch):
     lib = _library()
     lib.user.loans = [_loan("Digital", _date(expiry))]
     assert LibrarySensor(lib, FakeCoordinator()).state == 1
+
+
+@pytest.mark.parametrize("renewable", [True, False])
+def test_overdue_loan_preserves_renewal_attributes(renewable):
+    lib = _library()
+    item = _loan("Overdue", dt.datetime(2026, 1, 1))
+    item.renewAble = renewable
+    item.renewId = 42
+    lib.user.loansOverdue = [item]
+    attrs = LoanOverdueSensor(lib.user, FakeCoordinator()).extra_state_attributes
+    assert attrs["loans_overdue"][0]["renewable"] is renewable
+    assert attrs["loans_overdue"][0]["renew_id"] == 42

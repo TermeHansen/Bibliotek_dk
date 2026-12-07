@@ -183,9 +183,10 @@ def test_individual_confirmation_keeps_title_fallback_and_correct_id():
     result = render(
         cards()["Bibliotekslån"]["filter"]["template"], [sensor("loans", [book])]
     )
-    row = next(row for row in result if row["type"] == "custom:template-entity-row")
-    assert row["tap_action"]["data"]["loan_ids"] == [42]
-    assert row["tap_action"]["confirmation"]["text"] == "Forny Titel ukendt?"
+    row = next(row for row in result if row["type"] == "custom:multiple-entity-row")
+    action = row["entities"][0]["tap_action"]
+    assert action["service_data"]["loan_ids"] == [42]
+    assert action["confirmation"]["text"] == "Forny Titel ukendt?"
 
 
 @pytest.mark.parametrize("source", ["dashboard", "standalone"])
@@ -229,3 +230,62 @@ def test_main_sensor_counts_do_not_leak_into_material_lists(title, kind):
     main.entity_id = "sensor.main_account_a"
     main.attributes["sensor_type"] = "main"
     assert render(cards()[title]["filter"]["template"], [main]) == []
+
+
+@pytest.mark.parametrize("eligible", [True, False, None])
+def test_overdue_individual_renewal_requires_explicit_eligibility(eligible):
+    item = loan()
+    if eligible is None:
+        item.pop("renewable")
+        item.pop("renew_id")
+    else:
+        item.update(renewable=eligible, renew_id=42)
+    rows = render(
+        cards()["Bibliotekslån overskredet"]["filter"]["template"],
+        [sensor("loans_overdue", [item])],
+    )
+    row = rows[-1]
+    assert len(rows) == 2  # One account heading and one book, no duplicate row.
+    if eligible is True:
+        assert row["type"] == "custom:multiple-entity-row"
+        action = row["entities"][0]["tap_action"]
+        assert action["action"] == "call-service"
+        assert action["service"] == "bibliotek_dk.renew_loans"
+        assert action["service_data"] == {
+            "config_entry_id": "account-a",
+            "loan_ids": [42],
+        }
+        assert action["confirmation"]["text"]
+    else:
+        assert row.get("entities", []) == []
+        assert row["tap_action"] == {"action": "none"}
+
+
+@pytest.mark.parametrize("source", ["dashboard", "standalone"])
+def test_individual_renewal_has_inline_icon_without_duplicate_row(source):
+    card = (
+        cards()["Bibliotekslån"]
+        if source == "dashboard"
+        else yaml.safe_load((ROOT / "loans_card_renewal.yaml").read_text())
+    )
+    item = loan()
+    item.update(
+        renewable=True,
+        renew_id=42,
+        cover="https://example.invalid/cover.jpg",
+        creators="Author",
+    )
+    rows = render(card["filter"]["template"], [sensor("loans", [item])])
+    assert len(rows) == 3  # Account heading, bulk button and one book.
+    row = rows[-1]
+    assert row["type"] == "custom:multiple-entity-row"
+    assert row["show_state"] is False
+    assert row["image"] == item["cover"]
+    assert "Author" in row["secondary_info"]
+    assert "Afleveringsdato ukendt" in row["secondary_info"]
+    assert row["tap_action"] == {"action": "none"}
+    icon = row["entities"][0]
+    assert icon["icon"] == "mdi:refresh"
+    assert icon["tap_action"]["service"] == "bibliotek_dk.renew_loans"
+    assert icon["tap_action"]["service_data"]["loan_ids"] == [42]
+    assert icon["tap_action"]["confirmation"]["text"]

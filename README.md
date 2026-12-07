@@ -108,7 +108,8 @@ Manual) or use `dashboard.yaml` as a starting point.
 `dashboard.yaml` contains the complete masonry dashboard with Biblo status,
 fees, loans, overdue loans, reservations and pickups. It includes individual
 and bulk renewal controls and messages for empty lists or unavailable data.
-It requires `auto-entities` and `template-entity-row`; no personal entity IDs,
+It requires `auto-entities`, `template-entity-row` and
+[`multiple-entity-row`](https://github.com/benct/lovelace-multiple-entity-row); no personal entity IDs,
 custom theme or `browser_mod` are needed.
 
 `loans_card_decluttering.yaml` is the same card as a
@@ -123,8 +124,9 @@ block if you do not use it).
 ### Renewing loans
 
 For dashboard controls, paste `loans_card_renewal.yaml` into a Manual card.
-It discovers all configured accounts automatically. Tap a loan marked
-**Forny** to renew it, or **Forny alle** to renew the eligible physical loans
+It requires `auto-entities`, `template-entity-row` and `multiple-entity-row`.
+It discovers all configured accounts automatically. Tap the **↻** icon beside
+a renewable loan, or **Forny alle** to renew the eligible physical loans
 for that account. Both actions ask for confirmation. Digital loans and
 physical loans the library marks as nonrenewable have no renewal action.
 The account-level button appears when there are current or overdue loans,

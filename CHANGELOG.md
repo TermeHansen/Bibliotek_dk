@@ -1,5 +1,17 @@
 # Changelog for Bibliotek DK Home Assistant Integration
 
+## Version 0.10.2
+
+**Date**: `2026-12-07`
+
+### Changes
+
+* Use compact multiple-entity-row renewal icons beside each eligible loan,
+  retaining its cover, author and due status without a duplicate button row.
+* Preserve `renewable` and `renew_id` on overdue loan sensor attributes.
+* Add confirmed individual renewal to the example overdue-loans card when the
+  library reports the loan as renewable. Keep the overdue duration visible.
+
 ## Version 0.10.1
 
 **Date**: `2026-11-24`

@@ -72,20 +72,43 @@ views:
                 and sensor.attributes.sensor_type is not defined
                 and has_value(sensor.entity_id) %}
             {% set books = sensor.attributes.loans_overdue or [] %}
+            {% set entry_id = config_entry_id(sensor.entity_id) %}
             {% if books %}
               {% set ns.rows = ns.rows + [{'type': 'section', 'label': sensor.attributes.user}] %}
               {% for book in books %}
                 {% set due = as_datetime(book.expire_date | default(none), none) %}
-                {% set ns.rows = ns.rows + [{
+                {% set due_text = time_since(due) if due else 'Afleveringsdato ukendt' %}
+                {% set can_renew = entry_id and book.renewable | default(false) == true and book.renew_id | default(none) is not none %}
+                {% set action = {
+                  'action': 'perform-action',
+                  'perform_action': 'bibliotek_dk.renew_loans',
+                  'data': {'config_entry_id': entry_id, 'loan_ids': [book.renew_id]},
+                  'confirmation': {'text': 'Forny ' ~ (book.title | default('Titel ukendt', true)) ~ '?'}
+                } if can_renew else {'action': 'none'} %}
+                {% set row = {
                   'type': 'custom:template-entity-row',
                   'entity': sensor.entity_id,
                   'name': types.get(book.type | default(''), '📖') ~ ' ' ~ (book.title | default('Titel ukendt', true)),
-                  'secondary': book.creators | default('', true),
-                  'state': time_since(due) if due else 'Afleveringsdato ukendt',
+                  'secondary': ((book.creators | default('', true)) ~ ' · ' ~ due_text) if can_renew else (book.creators | default('', true)),
+                  'state': due_text,
                   'icon': 'mdi:book-open-page-variant',
                   'image': book.cover | default(none),
                   'tap_action': {'action': 'none'}
-                }] %}
+                } %}
+                {% if can_renew %}
+                  {% set row = {
+                    'type': 'custom:multiple-entity-row',
+                    'entity': sensor.entity_id,
+                    'name': types.get(book.type | default(''), '📖') ~ ' ' ~ (book.title | default('Titel ukendt', true)),
+                    'icon': 'mdi:book-open-page-variant',
+                    'image': book.cover | default(none),
+                    'show_state': false,
+                    'secondary_info': (book.creators | default('', true)) ~ ' · ' ~ due_text,
+                    'tap_action': {'action': 'none'},
+                    'entities': [{'entity': sensor.entity_id, 'name': false, 'icon': 'mdi:refresh', 'tap_action': {'action': 'call-service', 'service': action.perform_action, 'service_data': action.data, 'confirmation': action.confirmation}}]
+                  } %}
+                {% endif %}
+                {% set ns.rows = ns.rows + [row] %}
               {% endfor %}
             {% endif %}
           {% endif %}
@@ -267,16 +290,30 @@ views:
                   'data': {'config_entry_id': entry_id, 'loan_ids': [book.renew_id]},
                   'confirmation': {'text': 'Forny ' ~ (book.title | default('Titel ukendt', true)) ~ '?'}
                 } if can_renew else {'action': 'none'} %}
-                {% set ns.rows = ns.rows + [{
+                {% set row = {
                   'type': 'custom:template-entity-row',
                   'entity': sensor.entity_id,
                   'name': types.get(book.type | default(''), '📖') ~ ' ' ~ (book.title | default('Titel ukendt', true)),
                   'secondary': (book.creators or '') ~ ' · ' ~ due_text,
-                  'state': 'Forny' if can_renew else due_text,
-                  'icon': 'mdi:book-refresh' if can_renew else 'mdi:book-open-page-variant',
+                  'state': due_text,
+                  'icon': 'mdi:book-open-page-variant',
                   'image': book.cover,
-                  'tap_action': action
-                }] %}
+                  'tap_action': {'action': 'none'}
+                } %}
+                {% if can_renew %}
+                  {% set row = {
+                    'type': 'custom:multiple-entity-row',
+                    'entity': sensor.entity_id,
+                    'name': types.get(book.type | default(''), '📖') ~ ' ' ~ (book.title | default('Titel ukendt', true)),
+                    'icon': 'mdi:book-open-page-variant',
+                    'image': book.cover | default(none),
+                    'show_state': false,
+                    'secondary_info': (book.creators | default('', true)) ~ ' · ' ~ due_text,
+                    'tap_action': {'action': 'none'},
+                    'entities': [{'entity': sensor.entity_id, 'name': false, 'icon': 'mdi:refresh', 'tap_action': {'action': 'call-service', 'service': action.perform_action, 'service_data': action.data, 'confirmation': action.confirmation}}]
+                  } %}
+                {% endif %}
+                {% set ns.rows = ns.rows + [row] %}
               {% endfor %}
             {% endif %}
           {% endif %}
