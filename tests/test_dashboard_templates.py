@@ -255,3 +255,31 @@ def test_quota_status_uses_main_sensor_without_requiring_contact_details(
     assert "0/3" in output
     assert "5/3" not in output
     assert "?/?" in output
+
+
+@pytest.mark.parametrize(
+    "known_field,expected",
+    [
+        ("shared_quota_used", "0/? samtidigt"),
+        ("shared_quota", "?/0 samtidigt"),
+        ("shared_monthly_quota_used", "0/? denne måned"),
+        ("shared_monthly_quota", "?/0 denne måned"),
+    ],
+)
+def test_shared_quota_row_keeps_any_known_displayed_value(known_field, expected):
+    dashboard = yaml.safe_load((ROOT / "dashboard.yaml").read_text())
+    template = dashboard["views"][0]["cards"][0]["content"]
+    main = sensor("loans", 0)
+    main.attributes.update(sensor_type="main")
+    main.attributes[known_field] = 0
+    output = render(template, [main])
+    assert "account-a — fælles kvote:" in output
+    assert expected in output
+
+
+def test_shared_quota_row_stays_hidden_when_every_displayed_value_is_unknown():
+    dashboard = yaml.safe_load((ROOT / "dashboard.yaml").read_text())
+    template = dashboard["views"][0]["cards"][0]["content"]
+    main = sensor("loans", 0)
+    main.attributes.update(sensor_type="main")
+    assert "fælles kvote:" not in render(template, [main])

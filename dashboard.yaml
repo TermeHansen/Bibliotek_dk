@@ -38,7 +38,8 @@ views:
       | {{ state_attr(entity, 'user') }} | {{ quota_cell(entity, 'ebooks', true) }} | {{ quota_cell(entity, 'audiobooks', true) }} | {{ quota_cell(entity, 'podcasts', true) }} |
       {% endfor %}
       {% for entity in ns.users %}
-      {% if state_attr(entity, 'shared_quota_used') is number %}
+      {% set shared = [state_attr(entity, 'shared_quota_used'), state_attr(entity, 'shared_quota'), state_attr(entity, 'shared_monthly_quota_used'), state_attr(entity, 'shared_monthly_quota')] %}
+      {% if shared | select('number') | list | count > 0 %}
       **{{ state_attr(entity, 'user') }} — fælles kvote:** {{ quota_cell(entity, 'shared') }} samtidigt · {{ quota_cell(entity, 'shared', true) }} denne måned.
       {% endif %}
       {% endfor %}
