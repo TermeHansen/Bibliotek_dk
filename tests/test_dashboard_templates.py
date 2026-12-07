@@ -183,7 +183,11 @@ def test_individual_confirmation_keeps_title_fallback_and_correct_id():
     result = render(
         cards()["Bibliotekslån"]["filter"]["template"], [sensor("loans", [book])]
     )
-    row = next(row for row in result if row["type"] == "custom:template-entity-row")
+    row = next(
+        row
+        for row in result
+        if row["type"] == "button" and row.get("action_name") == "Forny"
+    )
     assert row["tap_action"]["data"]["loan_ids"] == [42]
     assert row["tap_action"]["confirmation"]["text"] == "Forny Titel ukendt?"
 
@@ -245,7 +249,9 @@ def test_overdue_individual_renewal_requires_explicit_eligibility(eligible):
     )
     row = rows[-1]
     if eligible is True:
-        assert row["state"] == "Forny"
+        assert row["type"] == "button"
+        assert row["action_name"] == "Forny"
+        assert rows[-2]["state"] != "Forny"
         assert row["tap_action"]["perform_action"] == "bibliotek_dk.renew_loans"
         assert row["tap_action"]["data"] == {
             "config_entry_id": "account-a",
@@ -254,3 +260,23 @@ def test_overdue_individual_renewal_requires_explicit_eligibility(eligible):
         assert row["tap_action"]["confirmation"]["text"]
     else:
         assert row["tap_action"] == {"action": "none"}
+
+
+@pytest.mark.parametrize("source", ["dashboard", "standalone"])
+def test_individual_renewal_uses_native_button_instead_of_inert_state_text(source):
+    card = (
+        cards()["Bibliotekslån"]
+        if source == "dashboard"
+        else yaml.safe_load((ROOT / "loans_card_renewal.yaml").read_text())
+    )
+    item = loan()
+    item.update(renewable=True, renew_id=42)
+    rows = render(card["filter"]["template"], [sensor("loans", [item])])
+    button = rows[-1]
+    assert button["type"] == "button"
+    assert button["action_name"] == "Forny"
+    assert button["tap_action"]["perform_action"] == "bibliotek_dk.renew_loans"
+    assert button["tap_action"]["data"]["loan_ids"] == [42]
+    assert button["tap_action"]["confirmation"]["text"]
+    assert rows[-2]["tap_action"] == {"action": "none"}
+    assert rows[-2]["state"] != "Forny"

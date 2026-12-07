@@ -90,11 +90,20 @@ views:
                   'entity': sensor.entity_id,
                   'name': types.get(book.type | default(''), '📖') ~ ' ' ~ (book.title | default('Titel ukendt', true)),
                   'secondary': ((book.creators | default('', true)) ~ ' · ' ~ due_text) if can_renew else (book.creators | default('', true)),
-                  'state': 'Forny' if can_renew else due_text,
-                  'icon': 'mdi:book-refresh' if can_renew else 'mdi:book-open-page-variant',
+                  'state': due_text,
+                  'icon': 'mdi:book-open-page-variant',
                   'image': book.cover | default(none),
+                  'tap_action': {'action': 'none'}
+                }] %}
+              {% if can_renew %}
+                {% set ns.rows = ns.rows + [{
+                  'type': 'button',
+                  'name': 'Forny ' ~ (book.title | default('Titel ukendt', true)),
+                  'action_name': 'Forny',
+                  'icon': 'mdi:book-refresh',
                   'tap_action': action
                 }] %}
+              {% endif %}
               {% endfor %}
             {% endif %}
           {% endif %}
@@ -281,11 +290,20 @@ views:
                   'entity': sensor.entity_id,
                   'name': types.get(book.type | default(''), '📖') ~ ' ' ~ (book.title | default('Titel ukendt', true)),
                   'secondary': (book.creators or '') ~ ' · ' ~ due_text,
-                  'state': 'Forny' if can_renew else due_text,
-                  'icon': 'mdi:book-refresh' if can_renew else 'mdi:book-open-page-variant',
+                  'state': due_text,
+                  'icon': 'mdi:book-open-page-variant',
                   'image': book.cover,
+                  'tap_action': {'action': 'none'}
+                }] %}
+              {% if can_renew %}
+                {% set ns.rows = ns.rows + [{
+                  'type': 'button',
+                  'name': 'Forny ' ~ (book.title | default('Titel ukendt', true)),
+                  'action_name': 'Forny',
+                  'icon': 'mdi:book-refresh',
                   'tap_action': action
                 }] %}
+              {% endif %}
               {% endfor %}
             {% endif %}
           {% endif %}

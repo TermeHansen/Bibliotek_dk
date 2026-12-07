@@ -6,6 +6,8 @@
 
 ### Changes
 
+* Use native button rows for individual renewal; the status text in
+  template-entity-row does not handle taps.
 * Preserve `renewable` and `renew_id` on overdue loan sensor attributes.
 * Add confirmed individual renewal to the example overdue-loans card when the
   library reports the loan as renewable. Keep the overdue duration visible.
