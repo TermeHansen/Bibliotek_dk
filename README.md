@@ -1,6 +1,8 @@
 
 
 # Bibliotek (library)
+[![Greptile: The War on Bugs](https://www.greptile.com/badge.svg)](https://www.greptile.com/?utm_source=oss_badge&utm_medium=readme&utm_campaign=greptile_for_open_source)
+
 ![image](https://user-images.githubusercontent.com/54498188/220741705-0e2aec42-e582-4161-ad13-d66e537c5272.png)
 ## Home Assistant custom integration for all public libraries in Denmark
 ## Installation
@@ -26,6 +28,44 @@ All the configuration is done in GUI.
 
 The show/hide toggles can be changed later from the integration's **Configure**
 (options) dialog. Unticking one stops those sensors from being created.
+
+### Security & Privacy
+
+> [!TIP]
+> If your library issues a separate library card number (*lånernummer*), prefer
+> entering that instead of your CPR number so your CPR never enters Home
+> Assistant.
+
+- **Authenticated Encryption at Rest:** `user_id` and `pincode` are encrypted
+  with AES-256-GCM before being saved in Home Assistant's config entry storage.
+  - **Automatic keyfile / external key (default):** Leave the optional
+    encryption passphrase blank for unattended restarts. A 256-bit key is
+    stored with `0600` permissions in `/config/.storage/bibliotek_dk.key`, or
+    you can supply your own key via the `BIBLIOTEK_DK_ENCRYPTION_KEY`
+    environment variable or `configuration.yaml`:
+    ```yaml
+    bibliotek_dk:
+      encryption_key: !secret bibliotek_dk_key
+      # or key_file: /run/secrets/bibliotek_dk.key
+    ```
+  - **Passphrase mode (zero key on disk):** Supply an optional encryption
+    passphrase during setup or **Reconfigure** to encrypt credentials with
+    Scrypt (`n=2^16`) + AES-256-GCM without storing any key on disk. After each
+    Home Assistant restart, either unlock in the built-in **Reauth** dialog or
+    invoke the `bibliotek_dk.unlock` service from an external key escrow (such
+    as Restate/Vault) to unlock all configured family accounts in RAM and allow
+    adding new accounts with **Use unlocked RAM escrow passphrase**.
+- **Multiple Family Accounts:** Add as many accounts as needed (**Add
+  Integration -> Bibliotek**); each account gets isolated `<entry_id>_*`
+  sensors and its own device, and `loans_card.yaml` / `dashboard.yaml` aggregate
+  every configured family member automatically.
+- **No CPR or Birthdate Leakage:** `ConfigEntry.unique_id` uses a keyed
+  HMAC-SHA256 digest, sensor `unique_id`s use opaque `entry_id` prefixes (no
+  unsalted MD5 of CPR), and logs/exceptions never include the CPR birthdate
+  prefix.
+- **Minimal Recorder PII:** Home `address`, `phone`, and `mail` attributes on
+  the general library sensor are disabled by default (`expose_personal_info:
+  false`) and can be opted into from setup or **Configure**.
 
 ## Usage
 With this custom integration for [Home Assistant](https://www.home-assistant.io/) you will probably never be late again on your returns.
@@ -110,6 +150,9 @@ It discovers all configured accounts automatically. Tap a loan marked
 **Forny** to renew it, or **Forny alle** to renew the eligible physical loans
 for that account. Both actions ask for confirmation. Digital loans and
 physical loans the library marks as nonrenewable have no renewal action.
+The account-level button appears when there are current or overdue loans,
+independently of cached eligibility. It checks the current physical loans when
+clicked and safely does nothing if the library permits no renewals.
 The existing read-only/cover-popup cards remain available.
 
 Illustration with synthetic example data (not a screenshot of an installed

@@ -5,9 +5,12 @@ channels:
 dependencies:
   - python=3.12
   - beautifulsoup4
+  - cryptography
   - pytest
   - pytest-asyncio
   - freezegun
+  - jinja2
+  - pyyaml
   - python-dateutil
   - requests
   - ruff

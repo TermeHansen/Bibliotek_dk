@@ -7,6 +7,7 @@ coordinator stub, so no Home Assistant machinery is required (see conftest.py).
 from __future__ import annotations
 
 import datetime as dt
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -32,7 +33,6 @@ from custom_components.bibliotek_dk.sensor import (
     LoanSensor,
     ReservationReadySensor,
     ReservationSensor,
-    md5_unique_id,
 )
 
 
@@ -86,14 +86,12 @@ def _library():
 def _loan(title, expire):
     mat = libraryMaterial(
         {
-            "manifestation": {
-                "pid": "p",
-                "ownerWork": {"workId": "work-of:x"},
-                "titles": {"full": [title]},
-                "creators": [{"display": "Author"}],
-                "cover": {"thumbnail": "c"},
-                "materialTypes": [{"materialTypeSpecific": {"display": "bog"}}],
-            }
+            "recordId": "870970-basis:1",
+            "workId": "work-of:x",
+            "title": title,
+            "creators": ["Author"],
+            "coverUrl": "c",
+            "materialType": {"display": "bog"},
         }
     )
     loan = libraryLoan.__new__(libraryLoan)
@@ -102,12 +100,11 @@ def _loan(title, expire):
     return loan
 
 
-def test_md5_unique_id_is_stable_and_hex():
-    a = md5_unique_id("Loans_1234")
-    b = md5_unique_id("Loans_1234")
-    assert a == b
-    assert len(a) == 32
-    assert a != md5_unique_id("Loans_5678")
+def test_sensors_use_opaque_entry_scoped_unique_id():
+    lib = _library()
+    sensor = LoanSensor(lib.user, FakeCoordinator(), entry_id="entry-xyz")
+    assert sensor.unique_id == "entry-xyz_loans"
+    assert lib.user.userId not in sensor.unique_id
 
 
 def test_library_sensor_state_days_to_return():
@@ -197,6 +194,58 @@ def test_sensor_availability_follows_coordinator():
     assert sensor.available is False
     sensor = LibrarySensor(lib, FakeCoordinator(success=True))
     assert sensor.available is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "sensor_class",
+    [
+        LibrarySensor,
+        LoanSensor,
+        LoanOverdueSensor,
+        DebtSensor,
+        ReservationSensor,
+        ReservationReadySensor,
+    ],
+)
+async def test_all_sensors_use_coordinator_lifecycle(sensor_class):
+    from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+    lib = _library()
+    coordinator = FakeCoordinator()
+    callbacks = []
+
+    def add_listener(callback, context=None):
+        callbacks.append(callback)
+        return lambda: callbacks.remove(callback)
+
+    coordinator.async_add_listener = add_listener
+    coordinator.async_request_refresh = AsyncMock()
+    sensor = sensor_class(
+        lib if sensor_class is LibrarySensor else lib.user, coordinator
+    )
+    assert isinstance(sensor, CoordinatorEntity)
+    assert not sensor.should_poll
+    sensor.enabled = True
+    removers = []
+    sensor.async_on_remove = removers.append
+    sensor.async_write_ha_state = Mock()
+    await sensor.async_added_to_hass()
+    assert len(callbacks) == 1
+    callbacks[0]()
+    sensor.async_write_ha_state.assert_called_once()
+    coordinator.last_update_success = False
+    assert not sensor.available
+    coordinator.last_update_success = True
+    assert sensor.available
+    await sensor.async_update()
+    coordinator.async_request_refresh.assert_awaited_once()
+    sensor.enabled = False
+    await sensor.async_update()
+    coordinator.async_request_refresh.assert_awaited_once()
+    for remove in removers:
+        remove()
+    assert callbacks == []
 
 
 def _entry_data(**overrides):

@@ -341,6 +341,31 @@ def test_failed_digital_refresh_keeps_other_material_count():
     assert lib.user.otherDigitalLoans == 3
 
 
+def _local(value):
+    return dt.datetime.fromisoformat(value).astimezone().replace(tzinfo=None)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "2026-11-20T23:30:00+00:00",
+        "2026-07-20T22:30:00+00:00",
+        "2026-03-29T00:30:00+00:00",
+        "2026-03-29T01:30:00+00:00",
+        "2026-10-25T00:30:00+00:00",
+        "2026-10-25T01:30:00+00:00",
+        "2026-11-21T00:30:00+01:00",
+    ],
+)
+def test_biblio_dates_use_local_calendar(value):
+    assert _date(value) == _local(value)
+    assert _date(value).tzinfo is None
+
+
+def test_biblio_date_without_timezone_keeps_calendar_date():
+    assert _date("2026-11-21") == dt.datetime(2026, 11, 21)
+
+
 def test_active_podcasts_and_quota_usage_are_distinct_and_retained_on_quota_outage():
     from custom_components.bibliotek_dk.sensor import LibrarySensor
     from tests.test_quotas import split_quota
@@ -374,28 +399,3 @@ def test_active_podcasts_and_quota_usage_are_distinct_and_retained_on_quota_outa
     lib.fetchLoans()
     assert lib.user.podcasts == 0
     assert all(v is None for v in lib.user.digitalQuotaAttributes.values())
-
-
-def _local(value):
-    return dt.datetime.fromisoformat(value).astimezone().replace(tzinfo=None)
-
-
-@pytest.mark.parametrize(
-    "value",
-    [
-        "2026-11-20T23:30:00+00:00",
-        "2026-07-20T22:30:00+00:00",
-        "2026-03-29T00:30:00+00:00",
-        "2026-03-29T01:30:00+00:00",
-        "2026-10-25T00:30:00+00:00",
-        "2026-10-25T01:30:00+00:00",
-        "2026-11-21T00:30:00+01:00",
-    ],
-)
-def test_biblio_dates_use_local_calendar(value):
-    assert _date(value) == _local(value)
-    assert _date(value).tzinfo is None
-
-
-def test_biblio_date_without_timezone_keeps_calendar_date():
-    assert _date("2026-11-21") == dt.datetime(2026, 11, 21)

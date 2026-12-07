@@ -2,7 +2,7 @@
 
 ## Version 0.11.0
 
-**Date**: `2026-11-20`
+**Date**: `2026-12-07`
 
 ### Changes
 
@@ -13,12 +13,25 @@
   including a podcast column. Missing values remain unknown; monthly aliases
   require an explicitly configured one-month period.
 
-## Version 0.10.0
+## Version 0.10.1
 
-**Date**: `2026-11-19`
+**Date**: `2026-11-24`
 
 ### Changes
 
+* Clarify Danish/English setup, reconfiguration and privacy help. Explain that
+  passphrase mode stores encrypted login details but no encryption key on disk.
+* Follow upstream 0.10.0 credential encryption and privacy defaults. Identify
+  main sensors by sensor_type rather than optional personal address data.
+* Keep action and field labels in translations only; services.yaml contains
+  schemas. Add Jinja2/PyYAML to the Conda test environment, matching uv.
+* Raise the declared HA minimum to 2024.11.0 for the dashboard time_since /
+  time_until helpers; integration behavior is otherwise unchanged.
+* Keep bulk renewal available for overdue-only accounts. Guard overdue and
+  pickup rows against missing metadata and unavailable sensors; render the
+  shipped dashboard templates in regression tests.
+* Restore material-type symbols before loan titles, including when cover art is
+  present. Show reservation queue positions in the dashboard example.
 * Skip malformed individual Biblo loans/reservations while publishing valid
   items (IMPROVEMENT_PLAN.md section 7.2). Validate metadata before caching it
   so malformed responses are retried (section 3).
@@ -32,8 +45,117 @@
   and per-account renewal controls, including confirmation dialogs. The
   existing `renew_loans` action and read-only cards continue to work.
 
-## Version 0.9.0
+## Version 0.10.0
 
+**Date**: `2026-11-22`
+
+### Changes
+
+* Encrypt stored credentials (`user_id` and `pincode`) at rest with AES-256-GCM
+  (AAD-bound to field and agency). Supports both unattended keyfile/external-key
+  mode (`BIBLIOTEK_DK_ENCRYPTION_KEY`, `configuration.yaml` `encryption_key` /
+  `key_file`, or auto-generated `0600` `.storage/bibliotek_dk.key`) and
+  passphrase mode (Scrypt + AES-256-GCM with zero key material on disk,
+  unlocked in memory via Home Assistant's Reauth flow or the `bibliotek_dk.unlock`
+  RAM escrow service for multi-account family setups).
+* Replace raw CPR `ConfigEntry.unique_id` values with keyed HMAC-SHA256 digests
+  and migrate sensor `unique_id`s away from unsalted MD5 of CPR to opaque
+  `config_entry.entry_id`-scoped identifiers (`v1` -> `v2` migration).
+* Remove the CPR birthdate prefix (`userId[:-4]`) from all log lines and
+  exceptions, mask credential/passphrase fields in the UI (`TextSelectorType.PASSWORD`),
+  stop `OptionsFlow` from copying credentials into `entry.options`, close the
+  temporary validation HTTP session, and add a `reconfigure` flow.
+* Gate `address`, `phone`, and `mail` on the general library sensor behind an
+  opt-in `expose_personal_info` setting (default `false`), and expand
+  diagnostics redaction to cover contact PII and `unique_id`.
+
+## Version 0.9.4
+
+**Date**: `2026-11-20`
+
+### Changes
+
+* Use Home Assistant's `CoordinatorEntity` for sensor availability, manual
+  refresh and update-listener lifecycle (IMPROVEMENT_PLAN.md section 7.7).
+  Sensor IDs, attributes, configuration and polling interval are unchanged.
+
+## Version 0.9.3
+
+**Date**: `2026-11-21`
+
+### Changes
+
+* The library list now comes from the Biblo app's JSON agency list instead of
+  scraping the login page's `var libraries` script, so it no longer breaks when
+  that page is redesigned. The scrape is gone entirely; the API is the only
+  source, and a failed lookup reports `cannot_connect` instead of an empty
+  dropdown.
+* The five libraries the login page flagged as gatewayf (Assens, Langeland,
+  Nordfyns, Odense, Svendborg) are now selectable like every other library. They
+  serve the same login form, so the exclusion is dropped rather than carried
+  over to the API list. Users in those municipalities are asked to test before
+  the release.
+* The Faroese (`Býarbókasavnið`) and Greenlandic (`Kalaallit Nunaat`) libraries
+  are absent from the API's list, so they are added explicitly rather than lost.
+* The municipality picker now resolves a municipality to its library by name
+  instead of requiring an exact match. The API names agencies after themselves
+  ("Københavns Biblioteker") while the reverse-geocode lookup returns the
+  municipality ("København"), so the preselected default could not match for 13
+  of the 98 Danish municipalities. `Thisted` is the one case with no name
+  overlap at all and is handled by an explicit alias.
+* The `gatewayf` config-flow error is removed from `strings.json` and both
+  translations, since no code path can raise it any more.
+* 100 libraries can now be configured (98 from the API plus the two extras).
+
+## Version 0.9.2
+
+**Date**: `2026-11-21`
+
+### Changes
+
+* Material details (title, creators, cover, type, work URL) now come from the
+  Biblo app's record endpoint (`api.detdigitalefolkebibliotek.dk`) as JSON
+  instead of a GraphQL call against a host scraped out of the library website.
+  This removes the `temp.fbi-api.dbc.dk` staging-host fallback and closes plan
+  item 7.9. The endpoint needs no patron login, so it cannot be affected by
+  session or token problems, and it returns richer data than the old lookup
+  (publisher, page count, edition, series, shelfmark).
+* `models.libraryMaterial` reads that flat record directly; the nested
+  `manifestation` shape the old GraphQL call returned is no longer produced or
+  expected anywhere.
+* A bare faust is expanded to its `870970-basis:` record id, which is the form
+  the record endpoint requires.
+* Malformed API answers no longer break setup or hide items: a record response
+  of `{"data": null}` is treated as a failed lookup (the loan, reservation or
+  fee is kept without details), and the agency list tolerates a null payload,
+  entries without an id, and non-dict entries by falling back to the scraped
+  page instead of raising.
+* The config flow falls back to the Biblo API's JSON agency list when the login
+  page's `var libraries` script cannot be parsed, so a redesign of that page no
+  longer leaves the library dropdown empty. The scraped page stays the primary
+  source: it is the only one that flags `gatewayf` libraries, and it uses the
+  municipality names the flow and the reverse-geocode default rely on.
+* No change to which libraries can be configured, and no new Python
+  dependencies.
+
+## Version 0.9.1
+
+**Date**: `2026-11-20`
+
+### Changes
+
+* Add `scripts/async_test_module.py`, a development helper that logs in to the
+  library accounts and prints their current status (profile, loans, overdue
+  loans, reservations, ready reservations, fees, the digital counters and which
+  digital backend the site selects), either as a readable report or as JSON. It
+  runs the synchronous client through `asyncio.to_thread` and needs no Home
+  Assistant install.
+* The script fetches every account in the secrets file in one run and guards
+  against account lockouts: each user id is attempted at most once, and an id
+  paired with conflicting pincodes aborts before any network call.
+* No runtime change to the integration.
+
+## Version 0.9.0
 
 **Date**: `2026-11-19`
 
@@ -41,7 +163,6 @@
 
 * Normalize Biblo timestamps to local time so remaining loan days are correct
   around midnight and daylight-saving changes.
-
 * Preserve optional Biblo reservation queue positions as `queue_number`.
 * Expose `other_digital_loans` for types outside e-books/audiobooks, preserving
   the original material type and reconciling the digital format counts.
@@ -57,7 +178,6 @@
 * Expose Biblio quotas as `digital_loans_quota` on the general sensor. Shared
   allowances are not presented as independent e-book and audiobook quotas.
 * See `BIBLO.md` for contract sources, limitations and manual verification.
-
 
 ## Version 0.8.2
 

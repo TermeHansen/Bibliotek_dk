@@ -1,13 +1,17 @@
 {
   "config": {
     "abort": {
-      "already_configured": "Du har allerede konfigureret"
+      "already_configured": "Du har allerede konfigureret",
+      "reauth_successful": "Genautorisation gennemført",
+      "reconfigure_successful": "Genkonfiguration gennemført"
     },
     "error": {
-      "gatewayf": "Din kommune bruger WAYF som login og understøttes ikke af integrationen",
-      "user_exist": "Brugeren er allerede oprettet",
+      "user_exist": "Denne bibliotekskonto er allerede oprettet",
+      "locked_entries_exist": "Lås eksisterende adgangskodebeskyttede konti for dette bibliotek op, før du tilføjer eller ændrer konti",
       "cannot_connect": "Problem med forbindelsen",
-      "invalid_auth": "forkert id eller pin kode",
+      "invalid_auth": "Forkert lånernummer, CPR-nummer eller pinkode",
+      "invalid_passphrase": "Ugyldig krypteringsadgangskode",
+      "decryption_failed": "Kunne ikke dekryptere gemte legitimationsoplysninger",
       "unknown": "Ukendt fejl"
     },
     "step": {
@@ -15,26 +19,62 @@
         "data": {
           "name": "Navn på bruger",
           "municipality": "Kommune",
-          "user_id": "CPR eller lånernummer",
-          "pincode": "PIN kode",
+          "user_id": "Lånernummer eller CPR-nummer",
+          "pincode": "Pinkode",
+          "use_escrow_passphrase": "Brug en allerede oplåst krypteringsadgangskode",
+          "encryption_passphrase": "Krypteringsadgangskode (valgfri)",
           "update_interval": "Opdateringsinterval i minutter",
           "show_loans": "Vis lån",
-          "show_eloans": "Vis lån fra Biblo / eReolen",
+          "show_eloans": "Vis digitale lån (Biblo / eReolen)",
           "show_debts": "Vis gebyrer",
-          "show_reservations": "Vis reservationer"
+          "show_reservations": "Vis reservationer",
+          "expose_personal_info": "Vis kontaktoplysninger på sensoren"
+        },
+        "data_description": {
+          "use_escrow_passphrase": "Brug den krypteringsadgangskode, der allerede er tilgængelig i Home Assistants hukommelse, uden at indtaste den igen.",
+          "encryption_passphrase": "Lad feltet stå tomt for automatisk kryptering, medmindre du bruger en allerede oplåst krypteringsadgangskode. Hvis du indtaster en adgangskode, gemmes dine biblioteksoplysninger krypteret uden at gemme krypteringsnøglen. Du skal låse op igen efter hver genstart af Home Assistant.",
+          "expose_personal_info": "Vis adresse, telefonnummer og e-mail som sensorattributter. Slået fra som standard for at holde oplysningerne ude af Home Assistants historik."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Lås op eller genautoriser Bibliotek",
+        "description": "Indtast din krypteringsadgangskode for at låse de gemte biblioteksoplysninger op, eller indtast dit lånernummer eller CPR-nummer og din pinkode for at logge ind igen.",
+        "data": {
+          "encryption_passphrase": "Krypteringsadgangskode",
+          "user_id": "Lånernummer eller CPR-nummer",
+          "pincode": "Pinkode"
+        }
+      },
+      "reconfigure": {
+        "title": "Genkonfigurer Bibliotek",
+        "description": "Opdater dine loginoplysninger til biblioteket, eller vælg, hvordan de krypteres.",
+        "data": {
+          "municipality": "Kommune",
+          "user_id": "Lånernummer eller CPR-nummer",
+          "pincode": "Pinkode",
+          "use_escrow_passphrase": "Brug en allerede oplåst krypteringsadgangskode",
+          "encryption_passphrase": "Krypteringsadgangskode (valgfri)"
+        },
+        "data_description": {
+          "use_escrow_passphrase": "Brug den krypteringsadgangskode, der allerede er tilgængelig i Home Assistants hukommelse, uden at indtaste den igen.",
+          "encryption_passphrase": "Lad feltet stå tomt for automatisk kryptering, medmindre du bruger en allerede oplåst krypteringsadgangskode. Hvis du indtaster en adgangskode, gemmes dine biblioteksoplysninger krypteret uden at gemme krypteringsnøglen. Du skal låse op igen efter hver genstart af Home Assistant."
         }
       }
     }
   },
   "options": {
-    "step":{
+    "step": {
       "init": {
         "data": {
           "update_interval": "Opdateringsinterval i minutter",
           "show_loans": "Vis lån",
-          "show_eloans": "Vis lån fra Biblo / eReolen",
+          "show_eloans": "Vis digitale lån (Biblo / eReolen)",
           "show_debts": "Vis gebyrer",
-          "show_reservations": "Vis reservationer"
+          "show_reservations": "Vis reservationer",
+          "expose_personal_info": "Vis kontaktoplysninger på sensoren"
+        },
+        "data_description": {
+          "expose_personal_info": "Vis adresse, telefonnummer og e-mail som sensorattributter. Slået fra som standard for at holde oplysningerne ude af Home Assistants historik."
         }
       }
     }
@@ -61,6 +101,20 @@
         "loan_ids": {
           "name": "Lån-id'er",
           "description": "De lån-id'er der skal fornyes (renew_id-attributten på lån-sensoren)."
+        }
+      }
+    },
+    "unlock": {
+      "name": "Lås krypterede konti op",
+      "description": "Indlæs en krypteringsadgangskode i RAM for at låse adgangskodebeskyttede Bibliotek-konti op og fungere som aktiv RAM-escrow for nye konti.",
+      "fields": {
+        "encryption_passphrase": {
+          "name": "Krypteringsadgangskode",
+          "description": "Adgangskode brugt til at kryptere og låse beskyttede konti op i RAM."
+        },
+        "config_entry_id": {
+          "name": "Konfigurationspost",
+          "description": "Valgfri Bibliotek-konfigurationspost der skal målrettes."
         }
       }
     }

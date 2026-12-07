@@ -7,23 +7,76 @@
           "municipality": "[%key:common::config_flow::data::municipality%]",
           "user_id": "[%key:common::config_flow::data::user_id%]",
           "pincode": "[%key:common::config_flow::data::pincode%]",
+          "use_escrow_passphrase": "Use an already unlocked encryption passphrase",
+          "encryption_passphrase": "Encryption passphrase (optional)",
           "show_debts": "[%key:common::config_flow::data::show_debts%]",
           "show_loans": "[%key:common::config_flow::data::show_loans%]",
           "show_eloans": "[%key:common::config_flow::data::show_eloans%]",
           "show_reservations": "[%key:common::config_flow::data::show_reservations%]",
+          "expose_personal_info": "Show contact details on the sensor",
           "update_interval": "[%key:common::config_flow::data::update_interval%]"
+        },
+        "data_description": {
+          "use_escrow_passphrase": "Use the encryption passphrase already available in Home Assistant memory without entering it again.",
+          "encryption_passphrase": "Leave blank for automatic encryption, unless you use an already unlocked passphrase. If you enter a passphrase, your library login details are stored encrypted without saving the encryption key. You must unlock them again after each Home Assistant restart.",
+          "expose_personal_info": "Include your address, phone number and email in sensor attributes. Off by default to keep these details out of Home Assistant history."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Unlock or re-authenticate Bibliotek",
+        "description": "Enter your encryption passphrase to unlock the stored library login details, or enter your library card number or CPR number and PIN to sign in again.",
+        "data": {
+          "encryption_passphrase": "Encryption passphrase",
+          "user_id": "Library card number or CPR number",
+          "pincode": "PIN code"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Bibliotek",
+        "description": "Update your library login details or choose how they are encrypted.",
+        "data": {
+          "municipality": "Municipality",
+          "user_id": "Library card number or CPR number",
+          "pincode": "PIN code",
+          "use_escrow_passphrase": "Use an already unlocked encryption passphrase",
+          "encryption_passphrase": "Encryption passphrase (optional)"
+        },
+        "data_description": {
+          "use_escrow_passphrase": "Use the encryption passphrase already available in Home Assistant memory without entering it again.",
+          "encryption_passphrase": "Leave blank for automatic encryption, unless you use an already unlocked passphrase. If you enter a passphrase, your library login details are stored encrypted without saving the encryption key. You must unlock them again after each Home Assistant restart."
         }
       }
     },
     "error": {
-      "gatewayf": "[%key:common::config_flow::error::gatewayf%]",
       "user_exist": "[%key:common::config_flow::error::user_exist%]",
+      "locked_entries_exist": "Unlock existing passphrase-protected accounts for this library before adding or changing accounts",
       "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
       "invalid_auth": "[%key:common::config_flow::error::invalid_auth%]",
+      "invalid_passphrase": "Invalid encryption passphrase",
+      "decryption_failed": "Failed to decrypt stored credentials",
       "unknown": "[%key:common::config_flow::error::unknown%]"
     },
     "abort": {
-      "already_configured": "[%key:common::config_flow::abort::already_configured_device%]"
+      "already_configured": "[%key:common::config_flow::abort::already_configured_device%]",
+      "reauth_successful": "[%key:common::config_flow::abort::reauth_successful%]",
+      "reconfigure_successful": "[%key:common::config_flow::abort::reconfigure_successful%]"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "update_interval": "Update interval in minutes",
+          "show_loans": "Show loans",
+          "show_eloans": "Show digital loans (Biblo / eReolen)",
+          "show_debts": "Show fees",
+          "show_reservations": "Show reservations",
+          "expose_personal_info": "Show contact details on the sensor"
+        },
+        "data_description": {
+          "expose_personal_info": "Include your address, phone number and email in sensor attributes. Off by default to keep these details out of Home Assistant history."
+        }
+      }
     }
   },
   "services": {
@@ -48,6 +101,20 @@
         "loan_ids": {
           "name": "Loan ids",
           "description": "The loan ids to renew (the renew_id attribute on the loans sensor)."
+        }
+      }
+    },
+    "unlock": {
+      "name": "Unlock encrypted accounts",
+      "description": "Supply an encryption passphrase in RAM to unlock passphrase-protected Bibliotek accounts and act as the active RAM escrow for new accounts.",
+      "fields": {
+        "encryption_passphrase": {
+          "name": "Encryption passphrase",
+          "description": "Passphrase used to encrypt and unlock protected accounts in RAM."
+        },
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Optional Bibliotek configuration entry to target exclusively."
         }
       }
     }
