@@ -37,6 +37,7 @@ def render(template, sensors):
         expand=lambda ids: [by_id[key] for key in ids],
         has_value=lambda key: by_id[key].state not in ("unknown", "unavailable"),
         config_entry_id=lambda key: by_id[key].entry,
+        state_attr=lambda key, attr: by_id[key].attributes.get(attr),
         as_datetime=lambda value, default=None: value if value else default,
         time_since=lambda value: "2 days",
         time_until=lambda value: "3 days",
@@ -229,3 +230,56 @@ def test_main_sensor_counts_do_not_leak_into_material_lists(title, kind):
     main.entity_id = "sensor.main_account_a"
     main.attributes["sensor_type"] = "main"
     assert render(cards()[title]["filter"]["template"], [main]) == []
+
+
+@pytest.mark.parametrize("contact_details", [False, True])
+def test_quota_status_uses_main_sensor_without_requiring_contact_details(
+    contact_details,
+):
+    dashboard = yaml.safe_load((ROOT / "dashboard.yaml").read_text())
+    template = dashboard["views"][0]["cards"][0]["content"]
+    main = sensor("loans", 5)
+    main.attributes.update(
+        sensor_type="main",
+        podcasts=5,
+        podcasts_quota_used=0,
+        podcasts_quota=3,
+        podcasts_monthly_quota_used=None,
+        podcasts_monthly_quota=None,
+    )
+    if contact_details:
+        main.attributes["address"] = "Synthetic address"
+    output = render(template, [main, sensor("loans", [loan()], entry="list-only")])
+    assert output.count("| account-a |") == 2
+    assert "| list-only |" not in output
+    assert "0/3" in output
+    assert "5/3" not in output
+    assert "?/?" in output
+
+
+@pytest.mark.parametrize(
+    "known_field,expected",
+    [
+        ("shared_quota_used", "0/? samtidigt"),
+        ("shared_quota", "?/0 samtidigt"),
+        ("shared_monthly_quota_used", "0/? denne måned"),
+        ("shared_monthly_quota", "?/0 denne måned"),
+    ],
+)
+def test_shared_quota_row_keeps_any_known_displayed_value(known_field, expected):
+    dashboard = yaml.safe_load((ROOT / "dashboard.yaml").read_text())
+    template = dashboard["views"][0]["cards"][0]["content"]
+    main = sensor("loans", 0)
+    main.attributes.update(sensor_type="main")
+    main.attributes[known_field] = 0
+    output = render(template, [main])
+    assert "account-a — fælles kvote:" in output
+    assert expected in output
+
+
+def test_shared_quota_row_stays_hidden_when_every_displayed_value_is_unknown():
+    dashboard = yaml.safe_load((ROOT / "dashboard.yaml").read_text())
+    template = dashboard["views"][0]["cards"][0]["content"]
+    main = sensor("loans", 0)
+    main.attributes.update(sensor_type="main")
+    assert "fælles kvote:" not in render(template, [main])

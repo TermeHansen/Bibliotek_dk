@@ -364,3 +364,38 @@ def test_biblio_dates_use_local_calendar(value):
 
 def test_biblio_date_without_timezone_keeps_calendar_date():
     assert _date("2026-11-21") == dt.datetime(2026, 11, 21)
+
+
+def test_active_podcasts_and_quota_usage_are_distinct_and_retained_on_quota_outage():
+    from custom_components.bibliotek_dk.sensor import LibrarySensor
+    from tests.test_quotas import split_quota
+
+    lib = library()
+    lib.libraryName = "Test Library"
+    page = response(
+        {
+            "loans": [{**loan(str(i)), "material_type": "podcast"} for i in range(5)],
+            "pagination": {},
+        }
+    )
+    lib._get.side_effect = [
+        response([]),
+        page,
+        response({"loan_quotas": [split_quota()]}),
+        response([]),
+        page,
+        response(status=503),
+    ]
+    lib.fetchLoans()
+    attrs = LibrarySensor(lib, Mock(last_update_success=True)).extra_state_attributes
+    assert attrs["podcasts"] == 5
+    assert attrs["podcasts_quota_used"] == 0
+    assert attrs["podcasts_quota"] == 3
+    assert attrs["other_digital_loans"] == 5
+    lib.fetchLoans()
+    assert lib.user.digitalQuotaAttributes["podcasts_quota_used"] == 0
+    lib.use_eReolen = False
+    lib._get.side_effect = [response([])]
+    lib.fetchLoans()
+    assert lib.user.podcasts == 0
+    assert all(v is None for v in lib.user.digitalQuotaAttributes.values())
