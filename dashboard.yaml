@@ -72,19 +72,28 @@ views:
                 and sensor.attributes.sensor_type is not defined
                 and has_value(sensor.entity_id) %}
             {% set books = sensor.attributes.loans_overdue or [] %}
+            {% set entry_id = config_entry_id(sensor.entity_id) %}
             {% if books %}
               {% set ns.rows = ns.rows + [{'type': 'section', 'label': sensor.attributes.user}] %}
               {% for book in books %}
                 {% set due = as_datetime(book.expire_date | default(none), none) %}
+                {% set due_text = time_since(due) if due else 'Afleveringsdato ukendt' %}
+                {% set can_renew = entry_id and book.renewable | default(false) == true and book.renew_id | default(none) is not none %}
+                {% set action = {
+                  'action': 'perform-action',
+                  'perform_action': 'bibliotek_dk.renew_loans',
+                  'data': {'config_entry_id': entry_id, 'loan_ids': [book.renew_id]},
+                  'confirmation': {'text': 'Forny ' ~ (book.title | default('Titel ukendt', true)) ~ '?'}
+                } if can_renew else {'action': 'none'} %}
                 {% set ns.rows = ns.rows + [{
                   'type': 'custom:template-entity-row',
                   'entity': sensor.entity_id,
                   'name': types.get(book.type | default(''), '📖') ~ ' ' ~ (book.title | default('Titel ukendt', true)),
-                  'secondary': book.creators | default('', true),
-                  'state': time_since(due) if due else 'Afleveringsdato ukendt',
-                  'icon': 'mdi:book-open-page-variant',
+                  'secondary': ((book.creators | default('', true)) ~ ' · ' ~ due_text) if can_renew else (book.creators | default('', true)),
+                  'state': 'Forny' if can_renew else due_text,
+                  'icon': 'mdi:book-refresh' if can_renew else 'mdi:book-open-page-variant',
                   'image': book.cover | default(none),
-                  'tap_action': {'action': 'none'}
+                  'tap_action': action
                 }] %}
               {% endfor %}
             {% endif %}

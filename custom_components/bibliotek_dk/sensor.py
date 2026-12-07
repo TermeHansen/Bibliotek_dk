@@ -339,6 +339,8 @@ class LoanOverdueSensor(BibliotekCountSensor):
             "type": loan.type,
             "loan_date": loan.loanDate,
             "expire_date": loan.expireDate,
+            "renewable": loan.renewAble,
+            "renew_id": loan.renewId,
             "url": loan.url,
             "cover": loan.coverUrl,
         }

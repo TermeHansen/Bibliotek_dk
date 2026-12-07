@@ -229,3 +229,28 @@ def test_main_sensor_counts_do_not_leak_into_material_lists(title, kind):
     main.entity_id = "sensor.main_account_a"
     main.attributes["sensor_type"] = "main"
     assert render(cards()[title]["filter"]["template"], [main]) == []
+
+
+@pytest.mark.parametrize("eligible", [True, False, None])
+def test_overdue_individual_renewal_requires_explicit_eligibility(eligible):
+    item = loan()
+    if eligible is None:
+        item.pop("renewable")
+        item.pop("renew_id")
+    else:
+        item.update(renewable=eligible, renew_id=42)
+    rows = render(
+        cards()["Bibliotekslån overskredet"]["filter"]["template"],
+        [sensor("loans_overdue", [item])],
+    )
+    row = rows[-1]
+    if eligible is True:
+        assert row["state"] == "Forny"
+        assert row["tap_action"]["perform_action"] == "bibliotek_dk.renew_loans"
+        assert row["tap_action"]["data"] == {
+            "config_entry_id": "account-a",
+            "loan_ids": [42],
+        }
+        assert row["tap_action"]["confirmation"]["text"]
+    else:
+        assert row["tap_action"] == {"action": "none"}
